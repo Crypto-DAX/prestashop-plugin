@@ -1,0 +1,27 @@
+name: Build release zip
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches the module version
+        run: grep -F "\$this->version = '${TAG#v}';" cryptodax.php
+
+      # PrestaShop only accepts a zip whose top folder is named like the module.
+      - name: Build the zip
+        run: git archive --prefix=cryptodax/ --output=cryptodax-prestashop.zip HEAD
+
+      - name: Attach it to the release
+        run: gh release upload "$TAG" cryptodax-prestashop.zip --clobber
